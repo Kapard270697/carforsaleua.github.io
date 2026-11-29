@@ -386,7 +386,7 @@ function buildPost(){
  <h3>3. Фото (банер + до 9 фото)</h3><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" id="pAdd">+ Додати фото</button><input type="file" id="pFiles" accept="image/*" multiple hidden><button type="button" id="pBan">Завантажити банер файлом</button><input type="file" id="pBanF" accept="image/*" hidden><span id="pSt" class="hint"></span></div><div class="ps" id="pSl"></div>
  <p class="hint">Фото зберігаються лише в цій вкладці браузера й нікуди не завантажуються, поки не опублікуєш.</p>
  <h3>4. Підпис для Telegram</h3><div id="pCap"></div><div id="pCnt" class="hint"></div>
- <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="chTg" style="width:auto"> Telegram-канал</label><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="chFb" style="width:auto"> Facebook-сторінка</label></div>
+ <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="chTg" style="width:auto"> Telegram-канал</label><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="chFb" style="width:auto"> Facebook-сторінка</label><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="chIg" style="width:auto"> Instagram</label></div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" id="pCopy">Скопіювати підпис</button><button type="button" class="pr" id="pPub">Опублікувати</button><button type="button" id="pClr">Очистити форму</button><button type="button" id="pDiag">Перевірити зв’язок (Telegram, Facebook)</button></div><div id="pStat" class="hint" style="margin-top:8px"></div></div>`;
  const save=()=>{try{localStorage.setItem('cfs_post',JSON.stringify(X))}catch(e){}};
  let ft;const sendFields=()=>{clearTimeout(ft);ft=setTimeout(()=>{const w=$('#pbf')&&$('#pbf').contentWindow;if(!w)return;w.postMessage({source:'CFS_ADMIN_BANNER_FIELDS',fields:{title:X.title,year:X.year,price:X.price,mileage:X.mileage,city:nm(X.city).replace(/^м\.?\s*/i,''),phone:X.phone,color:X.color,name:nm(X.who)||'власник',body:X.body,vol:X.vol,fuel:X.fuel,gear:X.gear,drive:X.drive?X.drive+' привід':'',extra:X.extra,cond:X.cond,check:X.check,trade:X.trade,docs:X.docs}},location.origin)},250)};
@@ -410,9 +410,9 @@ function buildPost(){
  $('#pCopy').onclick=async()=>{try{await navigator.clipboard.writeText(postCaption(X).text);toast('Підпис скопійовано ✓')}catch(x){toast('Не вдалося скопіювати')}};
  $('#pClr').onclick=()=>{if(!confirm('Очистити форму і всі фото?'))return;Object.assign(X,DEF);pubN=0;$('#pStat').dataset.m='';photos.forEach((p,i)=>setSlot(i,null));try{localStorage.removeItem('cfs_post')}catch(x){}fill();upd()};
  let pubN=0;
- const CH=(()=>{try{return JSON.parse(localStorage.getItem('cfs_channels')||'null')}catch(e){return null}})()||{tg:true,fb:true};
- $('#chTg').checked=!!CH.tg;$('#chFb').checked=!!CH.fb;
- $('#chTg').onchange=$('#chFb').onchange=()=>{try{localStorage.setItem('cfs_channels',JSON.stringify({tg:$('#chTg').checked,fb:$('#chFb').checked}))}catch(e){}};
+ const CH=(()=>{try{return JSON.parse(localStorage.getItem('cfs_channels')||'null')}catch(e){return null}})()||{tg:true,fb:true,ig:false};
+ $('#chTg').checked=!!CH.tg;$('#chFb').checked=!!CH.fb;$('#chIg').checked=!!CH.ig;
+ $('#chTg').onchange=$('#chFb').onchange=$('#chIg').onchange=()=>{try{localStorage.setItem('cfs_channels',JSON.stringify({tg:$('#chTg').checked,fb:$('#chFb').checked,ig:$('#chIg').checked}))}catch(e){}};
  const showStats=d=>{$('#pStat').dataset.s=`Сьогодні (${d.date}) опубліковано: ${d.total} · пакет 1 ×${d.byPack['1']||0}, пакет 2 ×${d.byPack['2']||0}, пакет 3 ×${d.byPack['3']||0}`;$('#pStat').innerHTML=esc(($('#pStat').dataset.m?$('#pStat').dataset.m+'\n':'')+$('#pStat').dataset.s).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');$('#pStat').style.whiteSpace='pre-line'};
  const errText=async e=>{try{const j=await e.context.json();return j.error||e.message}catch(x){return e.message||'невідома помилка'}};
  (async()=>{try{const {data,error}=await sb.functions.invoke('publish-ad',{body:{action:'stats'}});if(!error&&data)showStats(data)}catch(e){}})();
@@ -421,9 +421,10 @@ function buildPost(){
   if(miss.length)return toast('Заповни: '+miss.join(', '));
   if(!list.length)return toast('Додай хоча б одне фото');
   if(!photos[0]&&!confirm('Немає банера (фото №1). Опублікувати без нього?'))return;
-  const chans=[$('#chTg').checked&&'telegram',$('#chFb').checked&&'facebook'].filter(Boolean);
+  const chans=[$('#chTg').checked&&'telegram',$('#chFb').checked&&'facebook',$('#chIg').checked&&'instagram'].filter(Boolean);
   if(!chans.length)return toast('Обери хоча б один канал публікації');
-  if(!confirm(`Опублікувати: ${chans.map(x=>x==='telegram'?'Telegram':'Facebook-сторінка').join(' + ')}?\nФото: ${list.length} · підпис: ${c.len}/1022 символів`))return;
+  const chLabel=x=>x==='telegram'?'Telegram':x==='facebook'?'Facebook-сторінка':'Instagram';
+  if(!confirm(`Опублікувати: ${chans.map(chLabel).join(' + ')}?\nФото: ${list.length} · підпис: ${c.len}/1022 символів`))return;
   const b=$('#pPub');b.disabled=true;const t0=b.textContent;b.textContent='Публікую…';
   try{const fd=new FormData();fd.append('caption',c.text);fd.append('pack',X.pack);fd.append('title',X.title);fd.append('channels',chans.join(','));list.forEach(p=>fd.append('photo',p.blob,'photo.jpg'));
    const {data,error}=await sb.functions.invoke('publish-ad',{body:fd});
@@ -431,7 +432,7 @@ function buildPost(){
    if(!data)throw new Error('порожня відповідь сервера');
    const R=data.results||(data.ok?{telegram:{ok:true}}:null);
    if(!R)throw new Error(data.error||'невідома помилка');
-   const NM={telegram:'Telegram',facebook:'Facebook-сторінка'};
+   const NM={telegram:'Telegram',facebook:'Facebook-сторінка',instagram:'Instagram'};
    const lines=Object.keys(R).map(k=>R[k].ok?`✓ ${NM[k]||k}${R[k].url?' · '+R[k].url:''}`:`✗ ${NM[k]||k}: ${R[k].error||'помилка'}`);
    if(R.telegram&&R.telegram.ok){pubN++;if(pubN>1)lines.push(`Повторно: ${Array(pubN).fill(1).join('+')} = ${pubN}`)}
    $('#pStat').dataset.m=lines.join('\n');if(data.stats)showStats(data.stats);else{$('#pStat').textContent=lines.join('\n')}
