@@ -378,7 +378,7 @@ function buildPost(){
  const photos=new Array(10).fill(null),nm=v=>String(v==null?'':v).trim();
  const inp=([k,l])=>`<label>${l}${OPT[k]?`<select data-k="${k}">${OPT[k].map(o=>`<option value="${o}">${k==='pack'?'Пакет '+o:o}</option>`).join('')}</select>`:`<input data-k="${k}" autocomplete="off">`}</label>`;
  R.innerHTML=`<style>.pg{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.pf label{display:block;font-size:12px;opacity:.75;margin-top:8px}.pf input,.pf select,.pf textarea{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--ln,#2a2d3a);background:transparent;color:inherit;font:inherit}.ps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}.sl{border:1px dashed var(--ln,#2a2d3a);border-radius:10px;aspect-ratio:4/3;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:12px}.sl img{width:100%;height:100%;object-fit:cover}.sl b{position:absolute;left:6px;top:4px;font-size:11px;background:#000a;color:#fff;padding:1px 6px;border-radius:6px}.sl div{position:absolute;right:4px;bottom:4px;display:flex;gap:3px}.sl button{padding:2px 7px;font-size:12px}#pCap{white-space:pre-wrap;border:1px solid var(--ln,#2a2d3a);border-radius:10px;padding:12px;margin:8px 0}@media(max-width:700px){.pg{grid-template-columns:1fr}.ps{grid-template-columns:repeat(2,1fr)}}</style>
- <div class="pf"><h3>1. Дані авто</h3><div class="pg">${FLD.map(inp).join('')}</div>
+ <div class="pf"><div id="pLinks" hidden style="border:1px solid var(--ln,#2a2d3a);border-radius:12px;padding:12px 14px;margin:0 0 16px"><h3 style="margin-top:0">Посилання на публікації</h3><div id="pLk"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="pr" id="pLkAll">Копіювати для клієнта</button><button type="button" id="pLkRaw">Копіювати лише посилання</button><button type="button" id="pLkX">Сховати</button></div></div><h3>1. Дані авто</h3><div class="pg">${FLD.map(inp).join('')}</div>
  <label>Опис від власника<textarea data-k="desc" rows="6"></textarea></label>
  <details style="margin-top:8px"><summary>Для банера (за потреби змінити)</summary><div class="pg">${EXT.map(inp).join('')}</div></details>
  <h3>2. Банер</h3><p class="hint">Заповни дані вище, завантаж фото авто, налаштуй і натисни «Використати як фото №1».</p>
@@ -408,8 +408,20 @@ function buildPost(){
   if(d.source==='CFS_BANNER_H'&&d.h)$('#pbf').style.height=Math.min(3000,d.h+24)+'px'});
  $('#pbf').onload=sendFields;
  $('#pCopy').onclick=async()=>{try{await navigator.clipboard.writeText(postCaption(X).text);toast('Підпис скопійовано ✓')}catch(x){toast('Не вдалося скопіювати')}};
- $('#pClr').onclick=()=>{if(!confirm('Очистити форму і всі фото?'))return;Object.assign(X,DEF);pubN=0;$('#pStat').dataset.m='';photos.forEach((p,i)=>setSlot(i,null));try{localStorage.removeItem('cfs_post')}catch(x){}fill();upd()};
+ $('#pClr').onclick=()=>{if(!confirm('Очистити форму і всі фото?'))return;Object.assign(X,DEF);pubN=0;LK=[];saveLk();drawLinks();$('#pStat').dataset.m='';photos.forEach((p,i)=>setSlot(i,null));try{localStorage.removeItem('cfs_post')}catch(x){}fill();upd()};
  let pubN=0;
+ const ORD=['telegram','facebook','instagram','tiktok'],LN={telegram:'Telegram',facebook:'Facebook',instagram:'Instagram',tiktok:'TikTok'};
+ let LK=[];try{LK=JSON.parse(localStorage.getItem('cfs_post_links')||'[]')}catch(e){LK=[]}
+ const saveLk=()=>{try{localStorage.setItem('cfs_post_links',JSON.stringify(LK))}catch(e){}};
+ const copyT=async t=>{try{await navigator.clipboard.writeText(t);toast('Скопійовано ✓')}catch(e){toast('Не вдалося скопіювати')}};
+ function drawLinks(){const box=$('#pLinks');if(!LK.length){box.hidden=true;return}box.hidden=false;
+  $('#pLk').innerHTML=LK.map((x,i)=>`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0"><b style="min-width:92px">${esc(LN[x.k]||x.k)}</b>${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener" style="word-break:break-all">${esc(x.url)}</a><button type="button" data-i="${i}" style="padding:4px 10px">Копіювати</button>`:'<span class="hint">опубліковано, але посилання недоступне</span>'}</div>`).join('')}
+ const setLink=(k,url)=>{LK=LK.filter(x=>x.k!==k).concat({k,url});LK.sort((a,b)=>ORD.indexOf(a.k)-ORD.indexOf(b.k));saveLk()};
+ $('#pLk').onclick=e=>{const b=e.target.closest('button');if(b&&LK[+b.dataset.i])copyT(LK[+b.dataset.i].url)};
+ $('#pLkAll').onclick=()=>{const t=nm(X.title),L=LK.filter(x=>x.url).map(x=>`${LN[x.k]||x.k}: ${x.url}`).join('\n');copyT(`Ваше оголошення${t?' «'+t+'»':''} опубліковано:\n\n${L}`)};
+ $('#pLkRaw').onclick=()=>copyT(LK.filter(x=>x.url).map(x=>x.url).join('\n'));
+ $('#pLkX').onclick=()=>{LK=[];saveLk();drawLinks()};
+ drawLinks();
  const CH=(()=>{try{return JSON.parse(localStorage.getItem('cfs_channels')||'null')}catch(e){return null}})()||{tg:true,fb:true,ig:false};
  $('#chTg').checked=!!CH.tg;$('#chFb').checked=!!CH.fb;$('#chIg').checked=!!CH.ig;
  $('#chTg').onchange=$('#chFb').onchange=$('#chIg').onchange=()=>{try{localStorage.setItem('cfs_channels',JSON.stringify({tg:$('#chTg').checked,fb:$('#chFb').checked,ig:$('#chIg').checked}))}catch(e){}};
@@ -434,6 +446,7 @@ function buildPost(){
    if(!R)throw new Error(data.error||'невідома помилка');
    const NM={telegram:'Telegram',facebook:'Facebook-сторінка',instagram:'Instagram'};
    const lines=Object.keys(R).map(k=>R[k].ok?`✓ ${NM[k]||k}${R[k].url?' · '+R[k].url:''}`:`✗ ${NM[k]||k}: ${R[k].error||'помилка'}`);
+   Object.keys(R).forEach(k=>{if(R[k].ok)setLink(k,R[k].url||'')});drawLinks();if(LK.length)$('#pLinks').scrollIntoView({behavior:'smooth',block:'start'});
    if(R.telegram&&R.telegram.ok){pubN++;if(pubN>1)lines.push(`Повторно: ${Array(pubN).fill(1).join('+')} = ${pubN}`)}
    $('#pStat').dataset.m=lines.join('\n');if(data.stats)showStats(data.stats);else{$('#pStat').textContent=lines.join('\n')}
    const okAll=Object.values(R).every(r=>r.ok);toast(okAll?'Опубліковано ✓':data.ok?'Опубліковано частково: дивись статус під кнопками':'Не вдалося опублікувати: дивись статус під кнопками')}
