@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://carforsaleua.com/sitemap.xml
